@@ -1,0 +1,91 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageOnlyLabStack",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateStack", "cloudformation:UpdateStack", "cloudformation:DeleteStack",
+        "cloudformation:DescribeStacks", "cloudformation:DescribeStackEvents",
+        "cloudformation:DescribeStackResource", "cloudformation:DescribeStackResources",
+        "cloudformation:ListStackResources", "cloudformation:GetTemplate",
+        "cloudformation:UpdateTerminationProtection", "cloudformation:ContinueUpdateRollback"
+      ],
+      "Resource": "arn:aws:cloudformation:ap-south-1:YOUR_AWS_ACCOUNT_ID:stack/rd-login-api-dev/*"
+    },
+    {
+      "Sid": "DeploymentReadAndTemplateValidation",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:ListStacks", "cloudformation:ValidateTemplate", "cloudformation:GetTemplateSummary", "ec2:DescribeVpcs",
+        "ec2:DescribeSubnets", "ec2:DescribeSecurityGroups", "ec2:DescribeNetworkInterfaces",
+        "logs:DescribeLogGroups", "lambda:ListFunctions"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CheckDeploymentBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation", "s3:ListBucket", "s3:GetBucketVersioning",
+        "s3:GetBucketPublicAccessBlock", "s3:GetEncryptionConfiguration"
+      ],
+      "Resource": "arn:aws:s3:::YOUR_DEPLOYMENT_BUCKET"
+    },
+    {
+      "Sid": "ManageLabArtifacts",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject",
+        "s3:AbortMultipartUpload"
+      ],
+      "Resource": "arn:aws:s3:::YOUR_DEPLOYMENT_BUCKET/serverless/rd-login-api/dev/*"
+    },
+    {
+      "Sid": "ManageLabFunction",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:CreateFunction", "lambda:GetFunction", "lambda:GetFunctionConfiguration",
+        "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration", "lambda:DeleteFunction",
+        "lambda:AddPermission", "lambda:RemovePermission", "lambda:GetPolicy", "lambda:ListVersionsByFunction",
+        "lambda:ListTags", "lambda:TagResource", "lambda:UntagResource",
+        "lambda:GetRuntimeManagementConfig", "lambda:ListAliases", "lambda:PublishVersion",
+        "lambda:GetFunctionCodeSigningConfig"
+      ],
+      "Resource": [
+        "arn:aws:lambda:ap-south-1:YOUR_AWS_ACCOUNT_ID:function:rd-login-api-dev-get-users",
+        "arn:aws:lambda:ap-south-1:YOUR_AWS_ACCOUNT_ID:function:rd-login-api-dev-get-users:*"
+      ]
+    },
+    {
+      "Sid": "ManageRegionalHttpApis",
+      "Effect": "Allow",
+      "Action": ["apigateway:GET", "apigateway:POST", "apigateway:PUT", "apigateway:PATCH", "apigateway:DELETE"],
+      "Resource": ["arn:aws:apigateway:ap-south-1::/apis", "arn:aws:apigateway:ap-south-1::/apis/*", "arn:aws:apigateway:ap-south-1::/tags/*"]
+    },
+    {
+      "Sid": "ManageLabLogGroup",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:PutRetentionPolicy",
+        "logs:DeleteRetentionPolicy", "logs:TagResource", "logs:UntagResource", "logs:ListTagsForResource",
+        "logs:TagLogGroup", "logs:UntagLogGroup", "logs:ListTagsLogGroup"],
+      "Resource": [
+        "arn:aws:logs:ap-south-1:YOUR_AWS_ACCOUNT_ID:log-group:/aws/lambda/rd-login-api-dev-get-users",
+        "arn:aws:logs:ap-south-1:YOUR_AWS_ACCOUNT_ID:log-group:/aws/lambda/rd-login-api-dev-get-users:*"
+      ]
+    },
+    {
+      "Sid": "ReadExecutionRole",
+      "Effect": "Allow",
+      "Action": "iam:GetRole",
+      "Resource": "arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/RD-Lambda-Execution-Role"
+    },
+    {
+      "Sid": "PassOnlyExistingExecutionRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/RD-Lambda-Execution-Role",
+      "Condition": { "StringEquals": { "iam:PassedToService": "lambda.amazonaws.com" } }
+    }
+  ]
+}

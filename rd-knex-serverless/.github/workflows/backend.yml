@@ -1,0 +1,63 @@
+name: Backend CI and AWS deployment
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  deploy:
+    needs: test
+    # Never deploy untrusted pull requests or non-main branches.
+    # Manual first deploy; opt in to auto-deploy via a repository variable.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.ENABLE_AUTO_DEPLOY == 'true'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: rd-login-api-dev
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Authenticate to AWS using GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+          role-session-name: rd-login-api-github
+      - name: Deploy backend
+        env:
+          SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
+          DEPLOYMENT_BUCKET: ${{ vars.DEPLOYMENT_BUCKET }}
+          LAMBDA_EXECUTION_ROLE_ARN: ${{ vars.LAMBDA_EXECUTION_ROLE_ARN }}
+          LAMBDA_SECURITY_GROUP_ID: ${{ vars.LAMBDA_SECURITY_GROUP_ID }}
+          PRIVATE_SUBNET_A: ${{ vars.PRIVATE_SUBNET_A }}
+          PRIVATE_SUBNET_B: ${{ vars.PRIVATE_SUBNET_B }}
+          DB_HOST: ${{ vars.DB_HOST }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          for key in SERVERLESS_ACCESS_KEY DEPLOYMENT_BUCKET LAMBDA_EXECUTION_ROLE_ARN LAMBDA_SECURITY_GROUP_ID PRIVATE_SUBNET_A PRIVATE_SUBNET_B DB_HOST DB_PASSWORD; do
+            if [ -z "${!key}" ]; then echo "Missing configuration: $key"; exit 1; fi
+          done
+          npm run deploy

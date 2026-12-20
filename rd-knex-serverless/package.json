@@ -1,0 +1,27 @@
+{
+  "name": "rd-knex-serverless",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serverless Framework RDS connectivity lab",
+  "main": "dist/handlers.js",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.cjs",
+    "deploy": "npm run build && serverless deploy --stage dev",
+    "remove": "serverless remove --stage dev",
+    "package:lambda": "npm run build && serverless package --stage dev"
+  },
+  "dependencies": {
+    "knex": "^3.1.0",
+    "mysql2": "^3.15.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.0",
+    "@types/node": "^24.0.0",
+    "typescript": "~5.9.3",
+    "serverless": "^4.0.0"
+  }
+}

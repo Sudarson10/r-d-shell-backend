@@ -1,0 +1,70 @@
+# Deploys the API and Lambda only; the VPC, RDS, security groups and IAM role already exist.
+service: rd-login-api
+frameworkVersion: '4'
+configValidationMode: error
+
+# TypeScript is compiled by npm run build. Keep Knex/mysql2 intact rather than bundling.
+build:
+  esbuild: false
+
+provider:
+  name: aws
+  runtime: nodejs24.x
+  architecture: x86_64
+  region: ap-south-1
+  stage: dev
+  deploymentMethod: direct
+  versionFunctions: false
+  memorySize: 256
+  timeout: 15
+  logRetentionInDays: 7
+  deploymentBucket:
+    name: ${env:DEPLOYMENT_BUCKET}
+    serverSideEncryption: AES256
+    maxPreviousDeploymentArtifacts: 2
+  iam:
+    role: ${env:LAMBDA_EXECUTION_ROLE_ARN}
+  vpc:
+    securityGroupIds:
+      - ${env:LAMBDA_SECURITY_GROUP_ID}
+    subnetIds:
+      - ${env:PRIVATE_SUBNET_A}
+      - ${env:PRIVATE_SUBNET_B}
+  httpApi:
+    payload: '2.0'
+  environment:
+    DB_HOST: ${env:DB_HOST}
+    DB_NAME: login_db
+    DB_USER: login_reader
+    DB_PASSWORD: ${env:DB_PASSWORD}
+    NODE_EXTRA_CA_CERTS: /var/task/certificates/rds.pem
+
+package:
+  excludeDevDependencies: true
+  patterns:
+    - '!src/**'
+    - '!test/**'
+    - '!iam/**'
+    - '!.github/**'
+    - '!.env*'
+    - '!README.md'
+    - '!tsconfig.json'
+    - '!dist/initializer.js'
+    - '!dist/services/initializer.service.js'
+    - '!dist/orm/initializer.repository.js'
+    - '!*.zip'
+    - 'certificates/rds.pem'
+    - 'dist/handlers.js'
+    - 'dist/orm/db.js'
+    - 'dist/orm/users.repository.js'
+    - 'dist/services/users.service.js'
+
+functions:
+  getUsers:
+    name: rd-login-api-${sls:stage}-get-users
+    handler: dist/handlers.handler
+    description: Read-only demonstration endpoint; returns fictional user names
+    events:
+      - httpApi:
+          method: GET
+          path: /users
