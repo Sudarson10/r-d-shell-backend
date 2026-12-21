@@ -68,3 +68,15 @@ functions:
       - httpApi:
           method: GET
           path: /users
+
+  login:
+    name: rd-login-api-${sls:stage}-login
+    handler: dist/handlers.login
+    description: Validates username and password
+    environment:
+      DB_USER: auth_reader
+      DB_PASSWORD: ${env:AUTH_DB_PASSWORD}
+    events:
+      - httpApi:
+          method: POST
+          path: /auth/login

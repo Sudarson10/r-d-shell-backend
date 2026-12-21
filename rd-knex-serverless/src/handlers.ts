@@ -3,7 +3,7 @@ import type {
   APIGatewayProxyStructuredResultV2
 } from 'aws-lambda';
 import { getUsers, User } from './services/users.service';
-
+import { authenticate } from './services/auth.service';
 type ListUsers = () => Promise<User[]>;
 type Event = Pick<APIGatewayProxyEventV2, 'routeKey'>;
 
@@ -34,5 +34,70 @@ export function createHandler(listUsers: ListUsers) {
     }
   };
 }
+export async function login(event: APIGatewayProxyEventV2) {
 
+    let body: {
+        username?: unknown;
+        password?: unknown;
+    } | null;
+
+    try {
+
+        const rawBody = event.isBase64Encoded
+            ? Buffer.from(event.body ?? '', 'base64').toString('utf8')
+            : event.body ?? '';
+
+        body = JSON.parse(rawBody);
+
+    } catch {
+
+        return json(400, {
+            message: 'Invalid JSON request'
+        });
+    }
+
+    if (
+        typeof body?.username !== 'string' ||
+        typeof body?.password !== 'string' ||
+        !body.username.trim() ||
+        body.username.length > 100 ||
+        !body.password ||
+        body.password.length > 128
+    ) {
+        return json(400, {
+            message: 'Valid username and password are required'
+        });
+    }
+
+    try {
+
+        const user = await authenticate(
+            body.username.trim(),
+            body.password
+        );
+
+        if (!user) {
+            return json(401, {
+                message: 'Invalid username or password'
+            });
+        }
+
+        return json(200, {
+            authenticated: true,
+            message: 'Login successful',
+            user
+        });
+
+    } catch (error) {
+
+        console.error(
+            'Authentication failed',
+            (error as { code?: string })?.code || 'UNKNOWN'
+        );
+
+        return json(500, {
+            message: 'Internal server error'
+        });
+    }
+}
 export const handler = createHandler(getUsers);
