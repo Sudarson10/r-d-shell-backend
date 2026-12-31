@@ -4,6 +4,7 @@ import type {
 } from 'aws-lambda';
 import { getUsers, User } from './services/users.service';
 import { authenticate } from './services/auth.service';
+import { createAccessToken } from './services/token.service';
 type ListUsers = () => Promise<User[]>;
 type Event = Pick<APIGatewayProxyEventV2, 'routeKey'>;
 
@@ -34,7 +35,7 @@ export function createHandler(listUsers: ListUsers) {
     }
   };
 }
-export async function login(event: APIGatewayProxyEventV2) {
+export async function login(event: APIGatewayProxyEventV2): Promise<APIGateWayResponse> {
 
     let body: {
         username?: unknown;
@@ -82,12 +83,16 @@ export async function login(event: APIGatewayProxyEventV2) {
             });
         }
 
-        return json(200, {
-            authenticated: true,
-            message: 'Login successful',
-            user
-        });
+        const accessToken = createAccessToken(user);
 
+        return json(200, {
+        authenticated: true,
+        message: 'Login successful',
+        user: user,
+        accessToken: accessToken,
+        tokenType: 'Bearer',
+        expiresIn: 900
+        });
     } catch (error) {
 
         console.error(
